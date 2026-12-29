@@ -51,6 +51,11 @@ fun attemptAutoSignIn(
         onUnauthenticated()
         return
     }
+    if (clientId.isBlank() || clientId.contains("placeholder", ignoreCase = true)) {
+        Log.w("Auth", "Placeholder default_web_client_id detected; skipping auto sign-in.")
+        onUnauthenticated()
+        return
+    }
     val googleIdOption = GetGoogleIdOption.Builder()
         .setFilterByAuthorizedAccounts(true)
         .setServerClientId(clientId)
@@ -95,7 +100,14 @@ fun onGoogleSignInClicked(
     val clientId = try {
         context.getString(R.string.default_web_client_id)
     } catch (_: Exception) {
-        onAuthError("Google Sign-In কনফিগারেশন পাওয়া যায়নি।")
+        onAuthError("Google Sign-In কনফিগারেশন পাওয়া যায়নি। গেস্ট মোডে প্রবেশ করে অ্যাপ ব্যবহার করুন।")
+        return
+    }
+    if (clientId.isBlank() || clientId.contains("placeholder", ignoreCase = true)) {
+        Log.w("Auth", "Placeholder default_web_client_id detected in APK build.")
+        onAuthError(
+            "এই APK বিল্ডে Firebase Google Sign-In সেটআপ করা নেই। GitHub-এ GOOGLE_SERVICES_JSON Secret যোগ করে আবার বিল্ড করুন, অথবা এখনই গেস্ট হিসেবে প্রবেশ করুন।"
+        )
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()

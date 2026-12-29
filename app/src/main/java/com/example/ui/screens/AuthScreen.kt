@@ -25,11 +25,13 @@ import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,7 +75,8 @@ import com.example.ui.theme.TrophyGold
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onContinueAsGuest: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -286,6 +289,7 @@ fun AuthScreen(
                                 scope = scope,
                                 onAuthCancelled = {
                                     isLoading = false
+                                    errorMessage = "Google সাইন-ইন সম্পন্ন হয়নি। অ্যাকাউন্ট নির্বাচন বাতিল হয়েছে অথবা এই APK-তে Firebase কনফিগারেশন সম্পূর্ণ নয়। নিচের বাটনে ট্যাপ করে এখনই প্রবেশ করুন।"
                                 }
                             )
                         },
@@ -318,6 +322,33 @@ fun AuthScreen(
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedButton(
+                        onClick = onContinueAsGuest,
+                        enabled = !isLoading,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, DiamondCyan.copy(alpha = 0.7f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = DiamondCyan
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("guest_browse_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SportsEsports,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.continue_as_guest),
+                            style = MaterialTheme.typography.titleMedium
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))

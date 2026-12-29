@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SportsEsports
@@ -79,7 +80,11 @@ fun ProfileScreen(
     isSubmitting: Boolean,
     onSaveProfile: (name: String, ign: String, uid: String, phone: String) -> Unit,
     onCancelRegistration: (String) -> Unit,
-    onSignOutClick: () -> Unit
+    onSignOutClick: () -> Unit,
+    isGuestMode: Boolean = false,
+    isAuthLoading: Boolean = false,
+    authErrorMessage: String? = null,
+    onGoogleSignInClick: () -> Unit = {}
 ) {
     val profile = (profileState as? UiState.Success)?.data
     val registrations = (registrationsState as? UiState.Success)?.data.orEmpty()
@@ -140,18 +145,24 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = displayName.ifBlank { "Player" },
+                            text = if (isGuestMode) "গেস্ট প্লেয়ার" else displayName.ifBlank { "Player" },
                             style = MaterialTheme.typography.titleLarge,
                             color = Color.White
                         )
-                        if (userEmail.isNotBlank()) {
+                        if (isGuestMode) {
+                            Text(
+                                text = "টুর্নামেন্ট ও টপ-আপ সেভ করতে Google দিয়ে সাইন ইন করুন।",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TrophyGold
+                            )
+                        } else if (userEmail.isNotBlank()) {
                             Text(
                                 text = userEmail,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        if (playerUid.isNotBlank()) {
+                        if (!isGuestMode && playerUid.isNotBlank()) {
                             Text(
                                 text = "FF UID: $playerUid",
                                 style = MaterialTheme.typography.labelLarge.copy(fontFamily = ChakraPetchFontFamily),
@@ -175,92 +186,158 @@ fun ProfileScreen(
             }
         }
 
-        // 3. Editable Gaming Info Form
-        item {
-            Surface(
-                color = ObsidianSurface,
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, ObsidianOutline),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "গেমিং প্রোফাইল তথ্য",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "একবার সেভ করলে ম্যাচ ও টপ-আপে স্বয়ংক্রিয়ভাবে বসে যাবে।",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = displayName,
-                        onValueChange = { displayName = it.take(60) },
-                        label = { Text("আপনার নাম") },
-                        singleLine = true,
-                        colors = arenaTextFieldColors(),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("profile_name_input")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = inGameName,
-                        onValueChange = { inGameName = it.take(40) },
-                        label = { Text("ইন-গেম নাম (IGN)") },
-                        singleLine = true,
-                        colors = arenaTextFieldColors(),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("profile_ign_input")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = playerUid,
-                        onValueChange = { playerUid = it.filter(Char::isDigit).take(20) },
-                        label = { Text("Free Fire UID") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = arenaTextFieldColors(),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("profile_uid_input")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = phone,
-                        onValueChange = { phone = it.take(20) },
-                        label = { Text("বিকাশ / নগদ নম্বর") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        colors = arenaTextFieldColors(),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("profile_phone_input")
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Button(
-                        onClick = { onSaveProfile(displayName, inGameName, playerUid, phone) },
-                        enabled = !isSubmitting && displayName.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = FlamePrimary),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .testTag("save_profile_button")
-                    ) {
-                        if (isSubmitting) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("প্রোফাইল সেভ করুন", style = MaterialTheme.typography.titleSmall)
+        // 3. Guest Sign-In Card OR Editable Gaming Info Form
+        if (isGuestMode) {
+            item {
+                Surface(
+                    color = ObsidianSurface,
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, TrophyGold.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "অ্যাকাউন্ট যুক্ত করুন",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Google দিয়ে সাইন ইন করলে আপনার ম্যাচ এন্ট্রি, টপ-আপ অর্ডার ও গিভওয়ে টিকিট নিরাপদে ক্লাউডে সংরক্ষিত থাকবে।",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (!authErrorMessage.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = authErrorMessage,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Button(
+                            onClick = onGoogleSignInClick,
+                            enabled = !isAuthLoading,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = FlamePrimary,
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                                .testTag("profile_google_sign_in_button")
+                        ) {
+                            if (isAuthLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(Icons.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.sign_in_with_google), style = MaterialTheme.typography.titleSmall)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            item {
+                Surface(
+                    color = ObsidianSurface,
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, ObsidianOutline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "গেমিং প্রোফাইল তথ্য",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "একবার সেভ করলে ম্যাচ ও টপ-আপে স্বয়ংক্রিয়ভাবে বসে যাবে।",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = displayName,
+                            onValueChange = { displayName = it.take(60) },
+                            label = { Text("আপনার নাম") },
+                            singleLine = true,
+                            colors = arenaTextFieldColors(),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("profile_name_input")
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = inGameName,
+                            onValueChange = { inGameName = it.take(40) },
+                            label = { Text("ইন-গেম নাম (IGN)") },
+                            singleLine = true,
+                            colors = arenaTextFieldColors(),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("profile_ign_input")
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = playerUid,
+                            onValueChange = { playerUid = it.filter(Char::isDigit).take(20) },
+                            label = { Text("Free Fire UID") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            colors = arenaTextFieldColors(),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("profile_uid_input")
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = phone,
+                            onValueChange = { phone = it.take(20) },
+                            label = { Text("বিকাশ / নগদ নম্বর") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            colors = arenaTextFieldColors(),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("profile_phone_input")
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Button(
+                            onClick = { onSaveProfile(displayName, inGameName, playerUid, phone) },
+                            enabled = !isSubmitting && displayName.isNotBlank(),
+                            colors = ButtonDefaults.buttonColors(containerColor = FlamePrimary),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                                .testTag("save_profile_button")
+                        ) {
+                            if (isSubmitting) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("প্রোফাইল সেভ করুন", style = MaterialTheme.typography.titleSmall)
+                            }
                         }
                     }
                 }
@@ -340,18 +417,24 @@ fun ProfileScreen(
             }
         }
 
-        // 5. Sign Out Button
+        // 5. Sign Out / Back to Login Button
         item {
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(
                 onClick = onSignOutClick,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                border = BorderStroke(
+                    1.dp,
+                    if (isGuestMode) DiamondCyan.copy(alpha = 0.6f)
+                    else MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = if (isGuestMode) DiamondCyan else MaterialTheme.colorScheme.error
+                ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
-                    .testTag("sign_out_button")
+                    .testTag(if (isGuestMode) "back_to_login_button" else "sign_out_button")
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Logout,
@@ -359,7 +442,10 @@ fun ProfileScreen(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.sign_out), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = if (isGuestMode) "লগইন স্ক্রিনে ফিরুন" else stringResource(R.string.sign_out),
+                    style = MaterialTheme.typography.titleSmall
+                )
             }
         }
     }
