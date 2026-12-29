@@ -1,0 +1,380 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile storing Free Fire IGN, UID, and optional mobile wallet number.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name."
+        },
+        "inGameName": {
+          "type": "string",
+          "description": "Optional Free Fire in-game name (IGN)."
+        },
+        "playerUid": {
+          "type": "string",
+          "description": "Optional Free Fire numeric player UID."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional bKash or Nagad phone number."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "TournamentRoom": {
+      "title": "TournamentRoom",
+      "description": "Public online custom tournament room hosted by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "hostUserId": {
+          "type": "string",
+          "description": "Host Firebase Auth UID."
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Host display name."
+        },
+        "title": {
+          "type": "string",
+          "description": "Tournament title."
+        },
+        "matchType": {
+          "type": "string",
+          "enum": ["FREE", "PAID_20"],
+          "description": "Tournament entry category."
+        },
+        "entryFee": {
+          "type": "integer",
+          "description": "Entry fee in BDT (0 for free, 20 for paid)."
+        },
+        "prizePool": {
+          "type": "integer",
+          "description": "Total prize pool in BDT."
+        },
+        "perKill": {
+          "type": "integer",
+          "description": "Per-kill reward in BDT."
+        },
+        "gameMode": {
+          "type": "string",
+          "enum": ["SOLO", "DUO", "SQUAD"],
+          "description": "Match team mode."
+        },
+        "mapName": {
+          "type": "string",
+          "description": "Map name (e.g. Bermuda, Purgatory, Kalahari)."
+        },
+        "scheduleText": {
+          "type": "string",
+          "description": "Scheduled start time label."
+        },
+        "maxSlots": {
+          "type": "integer",
+          "description": "Maximum player or squad slots."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Visibility scope required for list query alignment."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "CLOSED", "COMPLETED"],
+          "description": "Tournament lifecycle status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "hostUserId",
+        "hostName",
+        "title",
+        "matchType",
+        "entryFee",
+        "prizePool",
+        "perKill",
+        "gameMode",
+        "mapName",
+        "scheduleText",
+        "maxSlots",
+        "visibility",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TournamentRegistration": {
+      "title": "TournamentRegistration",
+      "description": "User-scoped record of a tournament match entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "tournamentId": {
+          "type": "string",
+          "description": "Target tournament identifier."
+        },
+        "tournamentTitle": {
+          "type": "string",
+          "description": "Tournament title snapshot."
+        },
+        "matchType": {
+          "type": "string",
+          "enum": ["FREE", "PAID_20"],
+          "description": "Free or 20 BDT entry category."
+        },
+        "entryFee": {
+          "type": "integer",
+          "description": "Entry fee in BDT."
+        },
+        "gameMode": {
+          "type": "string",
+          "description": "SOLO, DUO, or SQUAD."
+        },
+        "mapName": {
+          "type": "string",
+          "description": "Battle royale map name."
+        },
+        "scheduleText": {
+          "type": "string",
+          "description": "Start time text."
+        },
+        "playerUid": {
+          "type": "string",
+          "description": "Participant Free Fire UID."
+        },
+        "inGameName": {
+          "type": "string",
+          "description": "Participant in-game name."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["FREE", "BKASH", "NAGAD", "ROCKET"],
+          "description": "Payment channel used for entry."
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "Optional payment transaction ID for paid matches."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["CONFIRMED", "PENDING_PAYMENT", "CANCELLED"],
+          "description": "Registration status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when registered (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "tournamentId",
+        "tournamentTitle",
+        "matchType",
+        "entryFee",
+        "gameMode",
+        "mapName",
+        "scheduleText",
+        "playerUid",
+        "inGameName",
+        "paymentMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TopupOrder": {
+      "title": "TopupOrder",
+      "description": "User-scoped Free Fire diamond top-up request submitted for manual verification.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "packageId": {
+          "type": "string",
+          "description": "Diamond package identifier."
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Package display label."
+        },
+        "diamonds": {
+          "type": "integer",
+          "description": "Number of diamonds in the pack."
+        },
+        "priceBdt": {
+          "type": "integer",
+          "description": "Package price in BDT."
+        },
+        "playerUid": {
+          "type": "string",
+          "description": "Recipient Free Fire player UID."
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Optional in-game name."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["BKASH", "NAGAD", "ROCKET"],
+          "description": "Selected mobile banking method."
+        },
+        "senderPhone": {
+          "type": "string",
+          "description": "Sender wallet phone number."
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "Payment transaction ID."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "PROCESSING", "COMPLETED", "REJECTED"],
+          "description": "Verification status; clients must create as PENDING."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when ordered (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "packageId",
+        "packageName",
+        "diamonds",
+        "priceBdt",
+        "playerUid",
+        "paymentMethod",
+        "senderPhone",
+        "transactionId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GiveawayEntry": {
+      "title": "GiveawayEntry",
+      "description": "User-scoped weekly giveaway entry ticket.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "giveawayId": {
+          "type": "string",
+          "description": "Weekly giveaway cycle ID."
+        },
+        "giveawayTitle": {
+          "type": "string",
+          "description": "Giveaway title."
+        },
+        "prizeLabel": {
+          "type": "string",
+          "description": "Reward label."
+        },
+        "playerUid": {
+          "type": "string",
+          "description": "Participant Free Fire UID."
+        },
+        "inGameName": {
+          "type": "string",
+          "description": "Participant in-game name."
+        },
+        "drawDateText": {
+          "type": "string",
+          "description": "Weekly draw date label."
+        },
+        "ticketCode": {
+          "type": "string",
+          "description": "Unique entry ticket code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when entered (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "giveawayId",
+        "giveawayTitle",
+        "prizeLabel",
+        "playerUid",
+        "inGameName",
+        "drawDateText",
+        "ticketCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-scoped player profile."
+    },
+    "/users/{userId}/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/TournamentRegistration" },
+      "description": "Owner-scoped tournament match registrations."
+    },
+    "/users/{userId}/topupOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/TopupOrder" },
+      "description": "Owner-scoped diamond top-up requests."
+    },
+    "/users/{userId}/giveawayEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/GiveawayEntry" },
+      "description": "Owner-scoped weekly giveaway entry tickets."
+    },
+    "/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/TournamentRoom" },
+      "description": "Publicly listable community tournament rooms hosted by authenticated users."
+    }
+  }
+}

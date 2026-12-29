@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">FireArena BD</string>
+    <string name="nav_tournaments">টুর্নামেন্ট</string>
+    <string name="nav_topup">টপ-আপ</string>
+    <string name="nav_giveaway">গিভওয়ে</string>
+    <string name="nav_profile">প্রোফাইল</string>
+    <string name="sign_in_with_google">Google দিয়ে সাইন ইন করুন</string>
+    <string name="auth_headline">অনলাইন ফ্রি ফায়ার এরিনা</string>
+    <string name="auth_subtitle">ফ্রি ও ৳২০ টুর্নামেন্ট, দ্রুত ডায়মন্ড টপ-আপ এবং প্রতি সপ্তাহে নিশ্চিত গিভওয়ে!</string>
+    <string name="host_tournament">রুম তৈরি</string>
+    <string name="sign_out">সাইন আউট</string>
+</resources>

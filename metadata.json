@@ -1,0 +1,6 @@
+{
+  "name": "FireArena BD",
+  "description": "Online tournament app for free and 20 BDT entry matches, diamond top-up requests, and weekly giveaways.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

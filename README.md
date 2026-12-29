@@ -1,11 +1,17 @@
-<div align="center">
+# FireArena BD — GitHub থেকে APK বানানোর নিয়ম
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+এই প্রজেক্টে GitHub Actions Workflow (`.github/workflows/build-apk.yml`) আগে থেকেই সেট করা আছে।
 
-  <h1>Built with AI Studio</h2>
+## APK ডাউনলোড করার ধাপ
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+1. এই প্রজেক্টটি আপনার GitHub রিপোজিটরিতে Push করুন।
+2. GitHub-এ আপনার রিপোজিটরি খুলে **Actions** ট্যাবে যান।
+3. **Build Android APK** ওয়ার্কফ্লো সিলেক্ট করুন (প্রয়োজনে **Run workflow** বাটনে ক্লিক করুন)।
+4. বিল্ড শেষ হলে নিচে **Artifacts** সেকশন থেকে **FireArenaBD-debug-apk** ডাউনলোড করে আনজিপ করলেই APK ফাইলটি পেয়ে যাবেন।
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Release APK (ঐচ্ছিক)
 
-</div>
+নিজের Release keystore দিয়ে সাইন করা APK বানাতে GitHub রিপোজিটরির **Settings → Secrets and variables → Actions**-এ নিচের তিনটি secret যোগ করুন:
+- `KEYSTORE_BASE64` — আপনার `.jks` ফাইলের base64 মান
+- `STORE_PASSWORD` — keystore password
+- `KEY_PASSWORD` — key password

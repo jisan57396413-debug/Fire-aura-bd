@@ -1,0 +1,262 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('inGameName' in data) || (data.inGameName is string && data.inGameName.size() <= 40)) &&
+             (!('playerUid' in data) || (data.playerUid is string && data.playerUid.size() <= 20)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTournamentRoom(data) {
+      return data.hostUserId is string && data.hostUserId.size() >= 1 && data.hostUserId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 60 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 80 &&
+             data.matchType in ['FREE', 'PAID_20'] &&
+             data.entryFee is int && data.entryFee >= 0 && data.entryFee <= 1000 &&
+             ((data.matchType == 'FREE' && data.entryFee == 0) || (data.matchType == 'PAID_20' && data.entryFee == 20)) &&
+             data.prizePool is int && data.prizePool >= 0 && data.prizePool <= 500000 &&
+             data.perKill is int && data.perKill >= 0 && data.perKill <= 10000 &&
+             data.gameMode in ['SOLO', 'DUO', 'SQUAD'] &&
+             data.mapName is string && data.mapName.size() >= 2 && data.mapName.size() <= 40 &&
+             data.scheduleText is string && data.scheduleText.size() >= 2 && data.scheduleText.size() <= 60 &&
+             data.maxSlots is int && data.maxSlots >= 2 && data.maxSlots <= 100 &&
+             data.visibility == 'PUBLIC' &&
+             data.status in ['OPEN', 'CLOSED', 'COMPLETED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRegistration(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.tournamentId is string && isValidId(data.tournamentId) &&
+             data.tournamentTitle is string && data.tournamentTitle.size() >= 2 && data.tournamentTitle.size() <= 80 &&
+             data.matchType in ['FREE', 'PAID_20'] &&
+             data.entryFee is int && data.entryFee >= 0 && data.entryFee <= 1000 &&
+             ((data.matchType == 'FREE' && data.entryFee == 0 && data.paymentMethod == 'FREE') ||
+              (data.matchType == 'PAID_20' && data.entryFee == 20 && data.paymentMethod in ['BKASH', 'NAGAD', 'ROCKET'])) &&
+             data.gameMode is string && data.gameMode.size() >= 2 && data.gameMode.size() <= 20 &&
+             data.mapName is string && data.mapName.size() >= 2 && data.mapName.size() <= 40 &&
+             data.scheduleText is string && data.scheduleText.size() >= 2 && data.scheduleText.size() <= 60 &&
+             data.playerUid is string && data.playerUid.size() >= 5 && data.playerUid.size() <= 20 &&
+             data.inGameName is string && data.inGameName.size() >= 2 && data.inGameName.size() <= 40 &&
+             data.paymentMethod in ['FREE', 'BKASH', 'NAGAD', 'ROCKET'] &&
+             (!('transactionId' in data) || (data.transactionId is string && data.transactionId.size() <= 40)) &&
+             data.status in ['CONFIRMED', 'PENDING_PAYMENT', 'CANCELLED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTopupOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.packageId is string && isValidId(data.packageId) &&
+             data.packageName is string && data.packageName.size() >= 2 && data.packageName.size() <= 80 &&
+             data.diamonds is int && data.diamonds >= 1 && data.diamonds <= 100000 &&
+             data.priceBdt is int && data.priceBdt >= 1 && data.priceBdt <= 50000 &&
+             data.playerUid is string && data.playerUid.size() >= 5 && data.playerUid.size() <= 20 &&
+             (!('playerName' in data) || (data.playerName is string && data.playerName.size() <= 40)) &&
+             data.paymentMethod in ['BKASH', 'NAGAD', 'ROCKET'] &&
+             data.senderPhone is string && data.senderPhone.size() >= 8 && data.senderPhone.size() <= 20 &&
+             data.transactionId is string && data.transactionId.size() >= 4 && data.transactionId.size() <= 40 &&
+             data.status in ['PENDING', 'PROCESSING', 'COMPLETED', 'REJECTED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGiveawayEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.giveawayId is string && isValidId(data.giveawayId) &&
+             data.giveawayTitle is string && data.giveawayTitle.size() >= 2 && data.giveawayTitle.size() <= 80 &&
+             data.prizeLabel is string && data.prizeLabel.size() >= 2 && data.prizeLabel.size() <= 60 &&
+             data.playerUid is string && data.playerUid.size() >= 5 && data.playerUid.size() <= 20 &&
+             data.inGameName is string && data.inGameName.size() >= 2 && data.inGameName.size() <= 40 &&
+             data.drawDateText is string && data.drawDateText.size() >= 2 && data.drawDateText.size() <= 60 &&
+             data.ticketCode is string && data.ticketCode.size() >= 4 && data.ticketCode.size() <= 24 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Profile (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'inGameName', 'playerUid', 'phone', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'inGameName', 'playerUid', 'phone', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // 2. Owner-scoped tournament registrations
+      match /registrations/{registrationId} {
+        allow get: if isValidId(registrationId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(registrationId) &&
+                         isOwner(userId) &&
+                         isValidRegistration(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().tournamentId == registrationId &&
+                         incoming().status in ['CONFIRMED', 'PENDING_PAYMENT'] &&
+                         incoming().keys().hasAll([
+                           'userId', 'tournamentId', 'tournamentTitle', 'matchType',
+                           'entryFee', 'gameMode', 'mapName', 'scheduleText',
+                           'playerUid', 'inGameName', 'paymentMethod', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'tournamentId', 'tournamentTitle', 'matchType',
+                           'entryFee', 'gameMode', 'mapName', 'scheduleText',
+                           'playerUid', 'inGameName', 'paymentMethod', 'transactionId',
+                           'status', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isValidId(registrationId) &&
+                         isOwner(userId) &&
+                         isValidRegistration(incoming()) &&
+                         existing().status != 'CANCELLED' &&
+                         incoming().userId == existing().userId &&
+                         incoming().tournamentId == existing().tournamentId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().status == 'CANCELLED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isValidId(registrationId) && isOwner(userId);
+      }
+
+      // 3. Owner-scoped diamond top-up orders (users cannot self-approve to COMPLETED)
+      match /topupOrders/{orderId} {
+        allow get: if isValidId(orderId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(orderId) &&
+                         isOwner(userId) &&
+                         isValidTopupOrder(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().status == 'PENDING' &&
+                         incoming().keys().hasAll([
+                           'userId', 'packageId', 'packageName', 'diamonds',
+                           'priceBdt', 'playerUid', 'paymentMethod', 'senderPhone',
+                           'transactionId', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'packageId', 'packageName', 'diamonds',
+                           'priceBdt', 'playerUid', 'playerName', 'paymentMethod',
+                           'senderPhone', 'transactionId', 'status', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if false;
+        allow delete: if isValidId(orderId) && isOwner(userId) && existing().status == 'PENDING';
+      }
+
+      // 4. Owner-scoped weekly giveaway entries (one document per giveawayId)
+      match /giveawayEntries/{entryId} {
+        allow get: if isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(entryId) &&
+                         isOwner(userId) &&
+                         isValidGiveawayEntry(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().giveawayId == entryId &&
+                         incoming().keys().hasAll([
+                           'userId', 'giveawayId', 'giveawayTitle', 'prizeLabel',
+                           'playerUid', 'inGameName', 'drawDateText', 'ticketCode',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'giveawayId', 'giveawayTitle', 'prizeLabel',
+                           'playerUid', 'inGameName', 'drawDateText', 'ticketCode',
+                           'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if false;
+        allow delete: if isValidId(entryId) && isOwner(userId);
+      }
+    }
+
+    // 5. Public community tournament rooms hosted by signed-in users
+    match /tournaments/{tournamentId} {
+      allow get: if isSignedIn() && isValidId(tournamentId);
+      allow list: if isSignedIn() && resource.data.visibility == 'PUBLIC';
+
+      allow create: if isSignedIn() &&
+                       isValidId(tournamentId) &&
+                       isValidTournamentRoom(incoming()) &&
+                       incoming().hostUserId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().keys().hasAll([
+                         'hostUserId', 'hostName', 'title', 'matchType',
+                         'entryFee', 'prizePool', 'perKill', 'gameMode',
+                         'mapName', 'scheduleText', 'maxSlots', 'visibility',
+                         'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'hostUserId', 'hostName', 'title', 'matchType',
+                         'entryFee', 'prizePool', 'perKill', 'gameMode',
+                         'mapName', 'scheduleText', 'maxSlots', 'visibility',
+                         'status', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(tournamentId) &&
+                       isValidTournamentRoom(incoming()) &&
+                       existing().hostUserId == request.auth.uid &&
+                       existing().status != 'COMPLETED' &&
+                       incoming().hostUserId == existing().hostUserId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'scheduleText', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(tournamentId) &&
+                       existing().hostUserId == request.auth.uid;
+    }
+  }
+}
